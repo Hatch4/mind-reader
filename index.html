@@ -7,7 +7,7 @@
   <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate" />
   <meta http-equiv="Pragma" content="no-cache" />
   <meta http-equiv="Expires" content="0" />
-  <title>Mind Reader — 20 Questions</title>
+  <title>Mind Reader & Spirit Animal</title>
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
     body {
@@ -27,6 +27,7 @@
       display: flex;
       justify-content: space-between;
       align-items: center;
+      gap: 8px;
     }
     #secretTitle {
       font-size: 16px;
@@ -35,6 +36,22 @@
       color: #818cf8;
       user-select: none;
       cursor: pointer;
+    }
+    .header-right {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .home-btn {
+      padding: 5px 10px;
+      border-radius: 999px;
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      background: rgba(30, 41, 59, 0.7);
+      color: #cbd5e1;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      display: none;
     }
     .badge {
       padding: 5px 12px;
@@ -55,12 +72,16 @@
       margin: auto 0;
     }
     .orb {
-      width: 88px;
-      height: 88px;
+      width: 84px;
+      height: 84px;
       border-radius: 50%;
       background: radial-gradient(circle at 35% 35%, #a5b4fc, #4f46e5 65%, #1e1b4b);
       box-shadow: 0 0 35px rgba(99, 102, 241, 0.55);
-      transition: transform 0.3s ease, box-shadow 0.3s ease;
+      transition: transform 0.3s ease, box-shadow 0.3s ease, background 0.4s ease;
+    }
+    .orb.quiz-mode {
+      background: radial-gradient(circle at 35% 35%, #6ee7b7, #059669 65%, #064e3b);
+      box-shadow: 0 0 35px rgba(16, 185, 129, 0.5);
     }
     .orb.thinking { animation: pulse 1s infinite alternate; }
     @keyframes pulse {
@@ -69,18 +90,21 @@
     }
     .card {
       width: 100%;
-      background: rgba(15, 23, 42, 0.82);
+      background: rgba(15, 23, 42, 0.85);
       border: 1px solid rgba(255, 255, 255, 0.1);
       border-radius: 20px;
       padding: 22px 20px;
       text-align: center;
-      min-height: 140px;
+      min-height: 135px;
       display: flex;
+      flex-direction: column;
       align-items: center;
       justify-content: center;
+      gap: 10px;
       font-size: 18px;
       line-height: 1.45;
       box-shadow: 0 12px 30px rgba(0, 0, 0, 0.35);
+      white-space: pre-line;
     }
     .quick-grid {
       width: 100%;
@@ -92,16 +116,32 @@
       padding: 14px;
       border-radius: 14px;
       border: 1px solid rgba(255, 255, 255, 0.14);
-      background: rgba(30, 41, 59, 0.85);
+      background: rgba(30, 41, 59, 0.88);
       color: #f8fafc;
       font-size: 15px;
       font-weight: 600;
       cursor: pointer;
+      text-align: center;
+      line-height: 1.3;
     }
     .q-btn:active { transform: scale(0.97); }
     .q-btn.yes { border-color: rgba(52, 211, 153, 0.45); color: #6ee7b7; }
     .q-btn.no { border-color: rgba(248, 113, 113, 0.45); color: #fca5a5; }
     .q-btn.win { grid-column: span 2; background: #4f46e5; border: none; color: #fff; }
+    .q-btn.quiz-start {
+      grid-column: span 2;
+      background: linear-gradient(135deg, #059669, #0d9488);
+      border: none;
+      color: #fff;
+    }
+    .q-btn.quiz-opt {
+      grid-column: span 2;
+      text-align: left;
+      padding: 14px 16px;
+      font-size: 14.5px;
+      border-color: rgba(52, 211, 153, 0.25);
+    }
+    .q-btn.quiz-opt:hover { border-color: rgba(52, 211, 153, 0.6); }
     .input-row {
       width: 100%;
       max-width: 480px;
@@ -164,21 +204,25 @@
 <body>
   <header>
     <div id="secretTitle" title="Hold 3s for Admin">MIND READER</div>
-    <div class="badge" id="qCounter">Ready</div>
+    <div class="header-right">
+      <button class="home-btn" id="homeBtn" onclick="goHome()">Menu</button>
+      <div class="badge" id="qCounter">Pick a Game</div>
+    </div>
   </header>
 
   <main>
     <div class="orb" id="orb"></div>
     <div class="card" id="questionBox">
-      Think of ANY person, character, game, food, or random object—and tap "Start Round" when you've got it locked in!
+      Pick a game! Test the AI Mind Reader in 20 Questions, or take the 12-question Spirit Animal Quiz to see which creature matches your chaotic energy.
     </div>
 
     <div class="quick-grid" id="controls">
-      <button class="q-btn win" onclick="startNewRound()">Start Round</button>
+      <button class="q-btn win" onclick="startNewRound()">Play 20 Questions (Mind Reader)</button>
+      <button class="q-btn quiz-start" onclick="startAnimalQuiz()">Spirit Animal Quiz (12 Questions)</button>
     </div>
   </main>
 
-  <div class="input-row">
+  <div class="input-row" id="inputRow">
     <input type="text" id="customReply" placeholder="Type an answer, hint, or trash-talk..." />
     <button class="send-btn" onclick="sendCustom()">Send</button>
   </div>
@@ -200,7 +244,7 @@
   </div>
 
   <script>
-    const APP_VERSION = "v5";
+    const APP_VERSION = "v6";
     const SHEET_WEBHOOK_URL = "https://script.google.com/macros/s/AKfycby2kThtVTPzV8r-jtTHX1E4NdgbFDtFd04hXSuLcwrP_VTQrRLsjNc31CbbC0zZm9pstQ/exec";
 
     // Parse URL hash first so key/player are saved before any version reload
@@ -220,16 +264,21 @@
 
     const player = localStorage.getItem("mr_player") || "guest";
     const LOG_KEY = `mr_log_${player}`;
+    let mode = "menu"; // "menu" | "20q" | "quiz"
     let roundHistory = [];
     let qNum = 0;
     let busy = false;
     let awaitingReveal = false;
+    let quizIndex = 0;
+    let quizAnswers = [];
 
     const orb = document.getElementById("orb");
     const qBox = document.getElementById("questionBox");
     const qCounter = document.getElementById("qCounter");
     const controls = document.getElementById("controls");
     const customInput = document.getElementById("customReply");
+    const inputRow = document.getElementById("inputRow");
+    const homeBtn = document.getElementById("homeBtn");
 
     const GAME_PROMPT = `You are a witty, cheeky, fast-paced "Mind Reader" 20-Questions host.
 Rules:
@@ -239,10 +288,121 @@ Rules:
 4. By Question 15-20 (or sooner if confident), ask a bold final guess question (e.g. "Are you thinking of Darth Vader?").
 5. NEVER mention robots, desk pets, Christmas, or profiling.`;
 
+    const ANIMAL_QUIZ = [
+      {
+        q: "1. Your alarm goes off on a completely free Saturday. What's your first move?",
+        opts: [
+          "Snooze 4 times and burrow deeper into the blanket cave",
+          "Up immediately—coffee/breakfast first, then conquer the day",
+          "Check phone/games in bed for an hour before moving a muscle",
+          "Burst awake ready for chaos, projects, or an adventure"
+        ]
+      },
+      {
+        q: "2. Pick your ideal natural habitat:",
+        opts: [
+          "A cozy, softly lit living room fortress with snacks within arm's reach",
+          "A high-tech command desk surrounded by screens, gadgets, or crafts",
+          "Out in the sunshine, mountains, woods, or near the water",
+          "Wherever the action, laughs, and loud debates are happening"
+        ]
+      },
+      {
+        q: "3. A minor inconvenience happens (Wi-Fi drops for 10 seconds). How do you react?",
+        opts: [
+          "Dramatic sigh like a Victorian ghost",
+          "Immediately roast the router and make a joke about it",
+          "Stay suspiciously calm and fix it in 3 seconds",
+          "Treat it like a personal betrayal and pace the room"
+        ]
+      },
+      {
+        q: "4. Pick an aura color that matches your brain right now:",
+        opts: [
+          "Electric Cyber Blue / Cyan",
+          "Emerald Forest Green & Gold",
+          "Sunset Coral, Crimson, or Warm Orange",
+          "Cosmic Midnight Purple & Neon Pink"
+        ]
+      },
+      {
+        q: "5. What is your signature comedy style?",
+        opts: [
+          "Quick sarcastic roasts and witty comebacks",
+          "Goofy impressions, pop-culture quotes, and pure chaos",
+          "Deadpan one-liners delivered with a straight face",
+          "Wholesome hype-person who laughs at everything"
+        ]
+      },
+      {
+        q: "6. You're starving at 10 PM. Which emergency snack saves your life?",
+        opts: [
+          "Something salty & crunchy (chips, fries, pretzels)",
+          "Something sweet or chocolatey (cookies, ice cream, candy)",
+          "An elite cold drink (Dr Pepper, root beer, iced coffee, boba)",
+          "Leftovers or a full mini-meal because snacks are for amateurs"
+        ]
+      },
+      {
+        q: "7. In a movie heist crew, what is your assigned role?",
+        opts: [
+          "The Mastermind who planned 14 backup schemes",
+          "The Tech/Gadget Specialist pushing all the shiny buttons",
+          "The Wildcard Distraction causing hilarious mayhem",
+          "The Loyal Getaway Driver keeping everyone alive"
+        ]
+      },
+      {
+        q: "8. Pick a creature feature you'd secretly love to have:",
+        opts: [
+          "Glowing eyes that change color with your mood",
+          "Fluffy fox/wolf ears that twitch when someone lies",
+          "Tiny dragon wings or horns for dramatic effect",
+          "Owl-level night vision and silent stealth mode"
+        ]
+      },
+      {
+        q: "9. How do you show affection to your favorite humans?",
+        opts: [
+          "Teasing them relentlessly (if I roast you, I like you)",
+          "Bringing them food, drinks, or random cool things I found",
+          "Hanging out nearby in comfortable, low-pressure silence",
+          "Sending memes, jokes, and hype messages all day"
+        ]
+      },
+      {
+        q: "10. Which soundtrack belongs in the background of your life?",
+        opts: [
+          "Upbeat video game / synthwave / lo-fi beats",
+          "Classic rock, throwback hits, or movie scores",
+          "Pop anthems and upbeat feel-good playlists",
+          "Comedy podcasts, banter, and random sound effects"
+        ]
+      },
+      {
+        q: "11. Someone challenges you to a random game you've never played. You:",
+        opts: [
+          "Read the rules for 5 seconds and immediately try to break the system",
+          "Talk massive trash before losing gloriously",
+          "Quietly lock in and somehow win on the first try",
+          "Play purely for laughs and ignore the scoreboard"
+        ]
+      },
+      {
+        q: "12. Final question: Pick a sacred animal totem to seal your fate:",
+        opts: [
+          "Mischievous Red Fox (clever, cheeky, fast on its feet)",
+          "Loyal Golden Retriever / Wolf-Pup (energetic, ride-or-die, expressive)",
+          "Pocket-Sized Chaos Dragon (dramatic, protective, hoards snacks)",
+          "Night-Owl / Raccoon Hybrid (curious, nocturnal, loves shiny gadgets)"
+        ]
+      }
+    ];
+
     function logTurn(role, text) {
       const logs = JSON.parse(localStorage.getItem(LOG_KEY) || "[]");
       logs.push({ t: new Date().toISOString(), role, text });
-      if (logs.length > 150) logs.splice(0, logs.length - 150);
+      if (logs.length > 200) logs.splice(0, logs.length - 200);
       localStorage.setItem(LOG_KEY, JSON.stringify(logs));
 
       if (SHEET_WEBHOOK_URL && !SHEET_WEBHOOK_URL.includes("PASTE_YOUR_EXEC_URL_HERE")) {
@@ -255,13 +415,29 @@ Rules:
       }
     }
 
-    async function fetchModelReply(apiKey, contents) {
+    function goHome() {
+      if (busy) return;
+      mode = "menu";
+      awaitingReveal = false;
+      orb.classList.remove("quiz-mode", "thinking");
+      homeBtn.style.display = "none";
+      inputRow.style.display = "flex";
+      customInput.placeholder = "Type an answer, hint, or trash-talk...";
+      qCounter.textContent = "Pick a Game";
+      qBox.textContent = "Pick a game! Test the AI Mind Reader in 20 Questions, or take the 12-question Spirit Animal Quiz to see which creature matches your chaotic energy.";
+      controls.innerHTML = `
+        <button class="q-btn win" onclick="startNewRound()">Play 20 Questions (Mind Reader)</button>
+        <button class="q-btn quiz-start" onclick="startAnimalQuiz()">Spirit Animal Quiz (12 Questions)</button>
+      `;
+    }
+
+    async function fetchModelReply(apiKey, systemText, contents) {
       const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent?key=${encodeURIComponent(apiKey)}`;
       const res = await fetch(url, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          systemInstruction: { parts: [{ text: GAME_PROMPT }] },
+          systemInstruction: { parts: [{ text: systemText }] },
           contents,
           generationConfig: {
             maxOutputTokens: 1024
@@ -275,6 +451,9 @@ Rules:
       return (data.candidates?.[0]?.content?.parts?.[0]?.text || "").trim();
     }
 
+    // ==========================
+    // MODE 1: 20 QUESTIONS
+    // ==========================
     async function callGameAI(userMsg) {
       const apiKey = (localStorage.getItem("gemini_api_key") || "").trim();
       if (!apiKey) {
@@ -290,16 +469,15 @@ Rules:
       logTurn("user", userMsg);
 
       try {
-        let reply = await fetchModelReply(apiKey, roundHistory);
+        let reply = await fetchModelReply(apiKey, GAME_PROMPT, roundHistory);
 
-        // Auto-retry once if the model returned a truncated stub or forgot a question mark
         if (reply.length < 15 || !reply.includes("?")) {
           const retryContents = [
             ...roundHistory,
             { role: "model", parts: [{ text: reply || "..." }] },
             { role: "user", parts: [{ text: "Write a complete 1-2 sentence cheeky remark followed by ONE clear Yes/No question ending in '?'." }] }
           ];
-          const retryReply = await fetchModelReply(apiKey, retryContents);
+          const retryReply = await fetchModelReply(apiKey, GAME_PROMPT, retryContents);
           if (retryReply.length >= 15) reply = retryReply;
         }
 
@@ -340,6 +518,10 @@ Rules:
 
     function startNewRound() {
       if (busy) return;
+      mode = "20q";
+      orb.classList.remove("quiz-mode");
+      homeBtn.style.display = "inline-block";
+      inputRow.style.display = "flex";
       roundHistory = [];
       qNum = 1;
       qCounter.textContent = "Question 1 / 20";
@@ -364,21 +546,24 @@ Rules:
       if (!val) return;
       customInput.value = "";
 
+      if (mode === "menu") {
+        startNewRound();
+        return;
+      }
+
       if (awaitingReveal) {
         logTurn("user", `[ROUND REVEAL] ${val}`);
-        qBox.textContent = `Logged! "${val}" is a solid pick. Ready for another round?`;
-        controls.innerHTML = `<button class="q-btn win" onclick="startNewRound()">Play Another Round</button>`;
+        qBox.textContent = `Logged! "${val}" is a solid pick. Ready for another round or the Spirit Animal Quiz?`;
+        controls.innerHTML = `
+          <button class="q-btn win" onclick="startNewRound()">Play 20 Questions Again</button>
+          <button class="q-btn quiz-start" onclick="startAnimalQuiz()">Try Spirit Animal Quiz</button>
+        `;
         awaitingReveal = false;
         customInput.placeholder = "Type an answer, hint, or trash-talk...";
         return;
       }
 
-      if (qNum === 0) {
-        qNum = 1;
-        renderGameButtons();
-      } else {
-        qNum++;
-      }
+      qNum++;
       qCounter.textContent = `Question ${Math.min(qNum, 20)} / 20`;
       callGameAI(val);
     }
@@ -386,6 +571,84 @@ Rules:
     customInput.addEventListener("keydown", (e) => {
       if (e.key === "Enter") sendCustom();
     });
+
+    // ==========================
+    // MODE 2: SPIRIT ANIMAL QUIZ
+    // ==========================
+    function startAnimalQuiz() {
+      if (busy) return;
+      mode = "quiz";
+      quizIndex = 0;
+      quizAnswers = [];
+      orb.classList.add("quiz-mode");
+      homeBtn.style.display = "inline-block";
+      inputRow.style.display = "none";
+      logTurn("user", "[QUIZ STARTED] Spirit Animal Quiz");
+      renderQuizQuestion();
+    }
+
+    function renderQuizQuestion() {
+      const item = ANIMAL_QUIZ[quizIndex];
+      qCounter.textContent = `Quiz ${quizIndex + 1} / ${ANIMAL_QUIZ.length}`;
+      qBox.textContent = item.q;
+      controls.innerHTML = item.opts.map((opt, idx) =>
+        `<button class="q-btn quiz-opt" onclick="pickQuizOption(${idx})">${opt}</button>`
+      ).join("");
+    }
+
+    function pickQuizOption(optIdx) {
+      if (busy) return;
+      const item = ANIMAL_QUIZ[quizIndex];
+      const chosen = item.opts[optIdx];
+      quizAnswers.push({ q: item.q, a: chosen });
+      logTurn("user", `[QUIZ] ${item.q} -> ${chosen}`);
+
+      quizIndex++;
+      if (quizIndex < ANIMAL_QUIZ.length) {
+        renderQuizQuestion();
+      } else {
+        finishAnimalQuiz();
+      }
+    }
+
+    async function finishAnimalQuiz() {
+      const apiKey = (localStorage.getItem("gemini_api_key") || "").trim();
+      qCounter.textContent = "Result!";
+      controls.innerHTML = "";
+
+      if (!apiKey) {
+        qBox.textContent = "Your Spirit Animal is: The Chaotic Cyber-Fox! (Add an API key in Admin for custom AI animal reveals.)";
+        controls.innerHTML = `<button class="q-btn win" onclick="goHome()">Back to Games</button>`;
+        return;
+      }
+
+      busy = true;
+      orb.classList.add("thinking");
+      qBox.textContent = "Scanning your aura, snack cravings, and chaotic energy to reveal your Spirit Animal...";
+
+      const quizSummary = quizAnswers.map(x => `${x.q}\nAnswer: ${x.a}`).join("\n\n");
+      const quizPrompt = `You are a hilarious, perceptive personality-quiz host revealing someone's official Spirit Animal based on their 12 quiz answers.
+Write a fun, punchy reveal (4-5 short lines total) with:
+- OFFICIAL SPIRIT ANIMAL: (a specific, memorable hybrid or animal title with emoji, e.g. "The Neon Espresso Red Fox 🦊" or "The Velvet Chaos Dragon 🐉")
+- YOUR VIBE: (2 cheeky, spot-on sentences roasting/hyping their personality based on their exact answers)
+- SIGNATURE POWER: (1 funny superpower based on their snack/habitat/comedy choices)
+NEVER mention Christmas, gifts, 3D printing, or desk pets.`;
+
+      try {
+        const reply = await fetchModelReply(apiKey, quizPrompt, [{ role: "user", parts: [{ text: quizSummary }] }]);
+        logTurn("model", `[QUIZ RESULT]\n${reply}`);
+        qBox.textContent = reply;
+      } catch (e) {
+        qBox.textContent = `Your Spirit Animal is: The Legendary Chaos Fox! (${e.message})`;
+      } finally {
+        busy = false;
+        orb.classList.remove("thinking");
+        controls.innerHTML = `
+          <button class="q-btn win" onclick="startNewRound()">Play 20 Questions Next</button>
+          <button class="q-btn" style="grid-column: span 2;" onclick="startAnimalQuiz()">Retake Spirit Animal Quiz</button>
+        `;
+      }
+    }
 
     // Secret long-press (2.5s) on "MIND READER" title
     let pressTimer;
@@ -415,15 +678,15 @@ Rules:
       const logs = JSON.parse(localStorage.getItem(LOG_KEY) || "[]");
       const out = document.getElementById("profileOutput");
       if (!apiKey || logs.length < 4) {
-        out.value = "Need an API key and at least a couple rounds of gameplay first!";
+        out.value = "Need an API key and at least one quiz or 20-Questions round first!";
         return;
       }
-      out.value = "Analyzing their 20-Questions choices, banter, and topics...";
-      const prompt = `Analyze these 20-Questions game logs from a dad's ${player} to secretly design their ideal personalized AI desk companion robot (Vector / Ron's Gone Wrong style) and 3D-printed phone stand for Christmas.
-Based on the things they chose to think of, how they responded (short button taps vs. witty typed clues), and what themes amused them, output:
+      out.value = "Analyzing their 20-Questions choices and Spirit Animal quiz answers...";
+      const prompt = `Analyze these game logs (20-Questions rounds + 12-question Spirit Animal Quiz) from a dad's ${player} to secretly design their ideal personalized AI desk companion robot (Vector / Ron's Gone Wrong style) and 3D-printed phone stand for Christmas.
+Based on their quiz choices (energy level, habitat, color aura, snack cravings, comedy style, creature totem) and 20-Questions banter, output:
 1. IDEAL PET PERSONALITY & HUMOR STYLE
-2. FAVORITE THEMES & INSIDE JOKES
-3. 3D-PRINTED STAND & EYE COLOR THEME (recommendations for Fusion 360 stand aesthetic & eye color)
+2. FAVORITE THEMES, SNACKS & INSIDE JOKES
+3. 3D-PRINTED STAND SHAPE, FILAMENT COLOR & EYE COLOR THEME (specific recommendations for Fusion 360 stand aesthetic & eye color)
 4. READY-TO-PASTE SYSTEM PROMPT (a 5-sentence system prompt for their Christmas desk pet, instructing it to start replies with [HAPPY], [SASSY], [SHOCKED], [ANGRY], [SLEEPY], or [LOVE]).
 
 LOGS:
