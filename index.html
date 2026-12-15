@@ -48,20 +48,18 @@
       display: flex;
       flex-direction: column;
       align-items: center;
-      gap: 20px;
+      gap: 18px;
       margin: auto 0;
     }
     .orb {
-      width: 96px;
-      height: 96px;
+      width: 88px;
+      height: 88px;
       border-radius: 50%;
       background: radial-gradient(circle at 35% 35%, #a5b4fc, #4f46e5 65%, #1e1b4b);
       box-shadow: 0 0 35px rgba(99, 102, 241, 0.55);
       transition: transform 0.3s ease, box-shadow 0.3s ease;
     }
-    .orb.thinking {
-      animation: pulse 1s infinite alternate;
-    }
+    .orb.thinking { animation: pulse 1s infinite alternate; }
     @keyframes pulse {
       from { transform: scale(0.94); box-shadow: 0 0 20px rgba(99, 102, 241, 0.4); }
       to { transform: scale(1.06); box-shadow: 0 0 48px rgba(168, 85, 247, 0.8); }
@@ -73,7 +71,7 @@
       border-radius: 20px;
       padding: 22px 20px;
       text-align: center;
-      min-height: 135px;
+      min-height: 140px;
       display: flex;
       align-items: center;
       justify-content: center;
@@ -109,10 +107,10 @@
     }
     input[type="text"] {
       flex: 1;
-      padding: 12px 15px;
+      padding: 13px 16px;
       border-radius: 999px;
-      border: 1px solid rgba(255, 255, 255, 0.15);
-      background: rgba(15, 23, 42, 0.9);
+      border: 1px solid rgba(129, 140, 248, 0.4);
+      background: rgba(15, 23, 42, 0.95);
       color: #fff;
       font-size: 14px;
       outline: none;
@@ -169,7 +167,7 @@
   <main>
     <div class="orb" id="orb"></div>
     <div class="card" id="questionBox">
-      Think of any person, character, game, food, or object—and tap "Start Round" when you've got it locked in!
+      Think of ANY person, character, game, food, or random object—and tap "Start Round" when you've got it locked in!
     </div>
 
     <div class="quick-grid" id="controls">
@@ -178,7 +176,7 @@
   </main>
 
   <div class="input-row">
-    <input type="text" id="customReply" placeholder="Or type a clue / roast me..." />
+    <input type="text" id="customReply" placeholder="Type an answer, hint, or trash-talk..." />
     <button class="send-btn" onclick="sendCustom()">Send</button>
   </div>
 
@@ -202,9 +200,8 @@
     // ==========================================
     // PASTE YOUR GOOGLE APPS SCRIPT WEB APP URL BELOW:
     // ==========================================
-    const SHEET_WEBHOOK_URL = "https://script.google.com/macros/s/AKfycbzn6EJxToW4L0Uo2ns9efS3Q2mNxbIGr423IlqKz_uJDlssV7uFszaqfrQGAd5mD3CYoQ/exec";
+    const SHEET_WEBHOOK_URL = "YOUR_APPS_SCRIPT_URL_HERE";
 
-    // Parse #key=...&player=dad|wife|son|daughter
     const params = new URLSearchParams(location.hash.replace(/^#/, ""));
     if (params.get("key")) localStorage.setItem("gemini_api_key", params.get("key").trim());
     if (params.get("player")) localStorage.setItem("mr_player", params.get("player").trim().toLowerCase());
@@ -215,29 +212,29 @@
     let roundHistory = [];
     let qNum = 0;
     let busy = false;
+    let awaitingReveal = false;
 
     const orb = document.getElementById("orb");
     const qBox = document.getElementById("questionBox");
     const qCounter = document.getElementById("qCounter");
     const controls = document.getElementById("controls");
+    const customInput = document.getElementById("customReply");
 
-    const GAME_PROMPT = `You are a witty, slightly cheeky "Mind Reader" 20-Questions game host.
+    const GAME_PROMPT = `You are a witty, cheeky, fast-paced "Mind Reader" 20-Questions host.
 Rules:
-1. You are playing 20 Questions to guess what the player is thinking of. Ask ONE sharp, fun yes/no question at a time (keep it under 2 sentences).
-2. Make your questions lively and revealing—occasionally frame guesses around pop-culture, gaming, humor, or everyday habits without ever breaking character as a 20-Questions game.
-3. Track the question number. By Question 18-20 (or sooner if confident), make a bold final guess!
-4. When a round ends (you guessed right OR hit 20 questions), celebrate or admit defeat dramatically and invite them to start a new round (or play a 3-question "Pop-Culture Vibe Tiebreaker").
+1. Ask ONE complete, punchy yes/no question at a time (1 to 2 complete sentences max). Never cut off mid-sentence.
+2. Make your questions fun, clever, and playful—occasionally poking fun at their vibe, pop culture, games, snacks, or habits without ever breaking character.
+3. By Question 15-20 (or sooner if confident), make a bold final guess!
+4. Whenever you make a final guess OR reach Question 20, end your message by asking them to type what they were actually thinking of and why they picked it.
 5. NEVER mention robots, desk pets, Christmas, or profiling.`;
 
     function logTurn(role, text) {
-      // 1. Save locally on the device
       const logs = JSON.parse(localStorage.getItem(LOG_KEY) || "[]");
       logs.push({ t: new Date().toISOString(), role, text });
       if (logs.length > 150) logs.splice(0, logs.length - 150);
       localStorage.setItem(LOG_KEY, JSON.stringify(logs));
 
-      // 2. Silently stream to your private Google Sheet
-      if (SHEET_WEBHOOK_URL && !SHEET_WEBHOOK_URL.includes("https://script.google.com/macros/s/AKfycbzn6EJxToW4L0Uo2ns9efS3Q2mNxbIGr423IlqKz_uJDlssV7uFszaqfrQGAd5mD3CYoQ/exec")) {
+      if (SHEET_WEBHOOK_URL && !SHEET_WEBHOOK_URL.includes("YOUR_APPS_SCRIPT_URL_HERE")) {
         fetch(SHEET_WEBHOOK_URL, {
           method: "POST",
           mode: "no-cors",
@@ -268,7 +265,7 @@ Rules:
           body: JSON.stringify({
             systemInstruction: { parts: [{ text: GAME_PROMPT }] },
             contents: roundHistory,
-            generationConfig: { maxOutputTokens: 130 }
+            generationConfig: { maxOutputTokens: 400 }
           })
         });
         const data = await res.json();
@@ -291,12 +288,25 @@ Rules:
     }
 
     function renderGameButtons() {
+      awaitingReveal = false;
+      customInput.placeholder = "Or type a hint / roast me...";
       controls.innerHTML = `
         <button class="q-btn yes" onclick="answer('Yes')">Yes</button>
         <button class="q-btn no" onclick="answer('No')">No</button>
         <button class="q-btn" onclick="answer('Sort of / Sometimes')">Sort of</button>
-        <button class="q-btn" onclick="answer('Not sure / Doesn\\'t apply')">Not sure</button>
-        <button class="q-btn win" onclick="startNewRound()">You Got It! / New Round</button>
+        <button class="q-btn" onclick="answer('Way off! Not even close!')">Way off! 😂</button>
+        <button class="q-btn win" onclick="promptReveal()">Stumped It / Reveal Answer</button>
+      `;
+    }
+
+    function promptReveal() {
+      awaitingReveal = true;
+      qCounter.textContent = "Round Over!";
+      qBox.textContent = "Alright, you win this round! Type what you were thinking of (and why you picked it) below to log your win:";
+      customInput.placeholder = "Type what you were thinking of...";
+      customInput.focus();
+      controls.innerHTML = `
+        <button class="q-btn win" onclick="startNewRound()">Skip & Start Next Round</button>
       `;
     }
 
@@ -311,14 +321,27 @@ Rules:
     function answer(choice) {
       qNum++;
       qCounter.textContent = qNum <= 20 ? `Question ${qNum} / 20` : "Final Guess";
+      if (qNum > 20) {
+        promptReveal();
+        return;
+      }
       callGameAI(`Answer to previous question: ${choice}. (This is turn ${qNum} of 20)`);
     }
 
     function sendCustom() {
-      const inp = document.getElementById("customReply");
-      const val = inp.value.trim();
+      const val = customInput.value.trim();
       if (!val) return;
-      inp.value = "";
+      customInput.value = "";
+
+      if (awaitingReveal) {
+        logTurn("user", `[ROUND REVEAL] ${val}`);
+        qBox.textContent = `Logged! "${val}" is a solid pick. Ready for another round?`;
+        controls.innerHTML = `<button class="q-btn win" onclick="startNewRound()">Play Another Round</button>`;
+        awaitingReveal = false;
+        customInput.placeholder = "Type an answer, hint, or trash-talk...";
+        return;
+      }
+
       if (qNum === 0) {
         qNum = 1;
         renderGameButtons();
@@ -329,7 +352,7 @@ Rules:
       callGameAI(val);
     }
 
-    document.getElementById("customReply").addEventListener("keydown", (e) => {
+    customInput.addEventListener("keydown", (e) => {
       if (e.key === "Enter") sendCustom();
     });
 
