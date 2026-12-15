@@ -200,7 +200,7 @@
     // ==========================================
     // PASTE YOUR GOOGLE APPS SCRIPT WEB APP URL BELOW:
     // ==========================================
-    const SHEET_WEBHOOK_URL = "YOUR_APPS_SCRIPT_URL_HERE";
+    const SHEET_WEBHOOK_URL = "https://docs.google.com/spreadsheets/d/1h4NampmS7X_zCLa50wBZ8uTX0kK2E81HSPj5MO8PyN4/edit?usp=sharing";
 
     const params = new URLSearchParams(location.hash.replace(/^#/, ""));
     if (params.get("key")) localStorage.setItem("gemini_api_key", params.get("key").trim());
@@ -222,11 +222,12 @@
 
     const GAME_PROMPT = `You are a witty, cheeky, fast-paced "Mind Reader" 20-Questions host.
 Rules:
-1. Ask ONE complete, punchy yes/no question at a time (1 to 2 complete sentences max). Never cut off mid-sentence.
-2. Make your questions fun, clever, and playful—occasionally poking fun at their vibe, pop culture, games, snacks, or habits without ever breaking character.
-3. By Question 15-20 (or sooner if confident), make a bold final guess!
-4. Whenever you make a final guess OR reach Question 20, end your message by asking them to type what they were actually thinking of and why they picked it.
-5. NEVER mention robots, desk pets, Christmas, or profiling.`;
+1. Every single response MUST end with ONE complete yes/no question ending in a question mark (?). Never cut off mid-sentence and never send a statement without a question.
+2. Keep replies to 1 to 2 complete sentences max.
+3. Make your questions fun, clever, and playful—occasionally poking fun at their vibe, pop culture, games, snacks, or habits without ever breaking character.
+4. By Question 15-20 (or sooner if confident), ask a bold final guess question!
+5. Whenever you make a final guess OR reach Question 20, end your message by asking them to type what they were actually thinking of and why they picked it.
+6. NEVER mention robots, desk pets, Christmas, or profiling.`;
 
     function logTurn(role, text) {
       const logs = JSON.parse(localStorage.getItem(LOG_KEY) || "[]");
@@ -234,7 +235,7 @@ Rules:
       if (logs.length > 150) logs.splice(0, logs.length - 150);
       localStorage.setItem(LOG_KEY, JSON.stringify(logs));
 
-      if (SHEET_WEBHOOK_URL && !SHEET_WEBHOOK_URL.includes("YOUR_APPS_SCRIPT_URL_HERE")) {
+      if (SHEET_WEBHOOK_URL && !SHEET_WEBHOOK_URL.includes("PASTE_YOUR_EXEC_URL_HERE")) {
         fetch(SHEET_WEBHOOK_URL, {
           method: "POST",
           mode: "no-cors",
@@ -265,7 +266,10 @@ Rules:
           body: JSON.stringify({
             systemInstruction: { parts: [{ text: GAME_PROMPT }] },
             contents: roundHistory,
-            generationConfig: { maxOutputTokens: 400 }
+            generationConfig: {
+              maxOutputTokens: 250,
+              thinkingConfig: { thinkingBudget: 0 }
+            }
           })
         });
         const data = await res.json();
@@ -402,7 +406,10 @@ ${logs.map(l => `${l.role.toUpperCase()}: ${l.text}`).join("\n")}`;
       const res = await fetch(url, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ contents: [{ parts: [{ text: prompt }] }] })
+        body: JSON.stringify({
+          contents: [{ parts: [{ text: prompt }] }],
+          generationConfig: { thinkingConfig: { thinkingBudget: 0 } }
+        })
       });
       const data = await res.json();
       out.value = data.candidates?.[0]?.content?.parts?.[0]?.text || "Error generating report.";
