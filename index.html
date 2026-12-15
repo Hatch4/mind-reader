@@ -200,7 +200,7 @@
   </div>
 
   <script>
-    const APP_VERSION = "v4";
+    const APP_VERSION = "v5";
     const SHEET_WEBHOOK_URL = "https://script.google.com/macros/s/AKfycby2kThtVTPzV8r-jtTHX1E4NdgbFDtFd04hXSuLcwrP_VTQrRLsjNc31CbbC0zZm9pstQ/exec";
 
     // Parse URL hash first so key/player are saved before any version reload
@@ -233,13 +233,11 @@
 
     const GAME_PROMPT = `You are a witty, cheeky, fast-paced "Mind Reader" 20-Questions host.
 Rules:
-1. Every response MUST end with ONE strict Yes/No question ending in a question mark (?) that can be answered with "Yes" or "No".
+1. Every response MUST be 1 to 2 complete sentences ending with ONE strict Yes/No question mark (?) that can be answered with "Yes" or "No". NEVER output a 1-word reply or incomplete fragment.
 2. NEVER ask either/or questions containing the word "or" (e.g. NEVER ask "Is it alive or an object?" or "Is it digital or physical?"). Always pick ONE side (e.g. "Is it alive?" or "Can you hold it in your hand?").
-3. Keep replies to 1 or 2 short, complete sentences max.
-4. Make your questions fun, clever, and playful—occasionally poking fun at their vibe, pop culture, games, snacks, or habits without ever breaking character.
-5. By Question 15-20 (or sooner if confident), ask a bold final guess question (e.g. "Are you thinking of Darth Vader?").
-6. Whenever you make a final guess OR reach Question 20, end by asking them to type what they were thinking of and why they picked it.
-7. NEVER mention robots, desk pets, Christmas, or profiling.`;
+3. Make your questions fun, clever, and playful—occasionally poking fun at their vibe, pop culture, games, snacks, or habits without ever breaking character.
+4. By Question 15-20 (or sooner if confident), ask a bold final guess question (e.g. "Are you thinking of Darth Vader?").
+5. NEVER mention robots, desk pets, Christmas, or profiling.`;
 
     function logTurn(role, text) {
       const logs = JSON.parse(localStorage.getItem(LOG_KEY) || "[]");
@@ -257,6 +255,26 @@ Rules:
       }
     }
 
+    async function fetchModelReply(apiKey, contents) {
+      const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent?key=${encodeURIComponent(apiKey)}`;
+      const res = await fetch(url, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          systemInstruction: { parts: [{ text: GAME_PROMPT }] },
+          contents,
+          generationConfig: {
+            maxOutputTokens: 1024
+          }
+        })
+      });
+      const data = await res.json();
+      if (!res.ok || data.error) {
+        throw new Error(`API Error (${res.status}): ${data.error?.message || "Unknown error"}`);
+      }
+      return (data.candidates?.[0]?.content?.parts?.[0]?.text || "").trim();
+    }
+
     async function callGameAI(userMsg) {
       const apiKey = (localStorage.getItem("gemini_api_key") || "").trim();
       if (!apiKey) {
@@ -272,31 +290,25 @@ Rules:
       logTurn("user", userMsg);
 
       try {
-        const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent?key=${encodeURIComponent(apiKey)}`;
-        const res = await fetch(url, {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            systemInstruction: { parts: [{ text: GAME_PROMPT }] },
-            contents: roundHistory,
-            generationConfig: {
-              maxOutputTokens: 800
-            }
-          })
-        });
-        const data = await res.json();
-        if (!res.ok || data.error) {
-          roundHistory.pop();
-          qBox.textContent = `API Error (${res.status}): ${data.error?.message || "Unknown error"}`;
-          return;
+        let reply = await fetchModelReply(apiKey, roundHistory);
+
+        // Auto-retry once if the model returned a truncated stub or forgot a question mark
+        if (reply.length < 15 || !reply.includes("?")) {
+          const retryContents = [
+            ...roundHistory,
+            { role: "model", parts: [{ text: reply || "..." }] },
+            { role: "user", parts: [{ text: "Write a complete 1-2 sentence cheeky remark followed by ONE clear Yes/No question ending in '?'." }] }
+          ];
+          const retryReply = await fetchModelReply(apiKey, retryContents);
+          if (retryReply.length >= 15) reply = retryReply;
         }
-        const reply = data.candidates?.[0]?.content?.parts?.[0]?.text || "No text returned from model.";
+
         roundHistory.push({ role: "model", parts: [{ text: reply }] });
         logTurn("model", reply);
         qBox.textContent = reply;
       } catch (e) {
         roundHistory.pop();
-        qBox.textContent = `Network Error: ${e.message}`;
+        qBox.textContent = e.message;
       } finally {
         busy = false;
         orb.classList.remove("thinking");
@@ -318,7 +330,7 @@ Rules:
     function promptReveal() {
       awaitingReveal = true;
       qCounter.textContent = "Round Over!";
-      qBox.textContent = "Alright, you win this round! Type what you were thinking of (and why you picked it) below to log your win:";
+      qBox.textContent = "Alright, you stumped me! Type what you were thinking of (and why you picked it) below to log your win:";
       customInput.placeholder = "Type what you were thinking of...";
       customInput.focus();
       controls.innerHTML = `
@@ -327,6 +339,7 @@ Rules:
     }
 
     function startNewRound() {
+      if (busy) return;
       roundHistory = [];
       qNum = 1;
       qCounter.textContent = "Question 1 / 20";
@@ -335,16 +348,18 @@ Rules:
     }
 
     function answer(choice) {
+      if (busy) return;
       qNum++;
-      qCounter.textContent = qNum <= 20 ? `Question ${qNum} / 20` : "Final Guess";
       if (qNum > 20) {
         promptReveal();
         return;
       }
+      qCounter.textContent = `Question ${qNum} / 20`;
       callGameAI(`Answer to previous question: ${choice}. (This is turn ${qNum} of 20)`);
     }
 
     function sendCustom() {
+      if (busy) return;
       const val = customInput.value.trim();
       if (!val) return;
       customInput.value = "";
