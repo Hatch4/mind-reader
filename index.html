@@ -248,7 +248,7 @@ Rules:
     }
 
     async function callGameAI(userMsg) {
-      const apiKey = localStorage.getItem("gemini_api_key");
+      const apiKey = (localStorage.getItem("gemini_api_key") || "").trim();
       if (!apiKey) {
         qBox.textContent = "Missing game key! Hold the MIND READER title for 3 seconds to enter your API key.";
         return;
@@ -268,16 +268,22 @@ Rules:
           body: JSON.stringify({
             systemInstruction: { parts: [{ text: GAME_PROMPT }] },
             contents: roundHistory,
-            generationConfig: { temperature: 0.9, maxOutputTokens: 130 }
+            generationConfig: { maxOutputTokens: 130 }
           })
         });
         const data = await res.json();
-        const reply = data.candidates?.[0]?.content?.parts?.[0]?.text || "Hmm, my crystal ball flickered—try tapping that again!";
+        if (!res.ok || data.error) {
+          roundHistory.pop();
+          qBox.textContent = `API Error (${res.status}): ${data.error?.message || "Unknown error"}`;
+          return;
+        }
+        const reply = data.candidates?.[0]?.content?.parts?.[0]?.text || "No text returned from model.";
         roundHistory.push({ role: "model", parts: [{ text: reply }] });
         logTurn("model", reply);
         qBox.textContent = reply;
       } catch (e) {
-        qBox.textContent = "Connection hiccup! Check Wi-Fi and try again.";
+        roundHistory.pop();
+        qBox.textContent = `Network Error: ${e.message}`;
       } finally {
         busy = false;
         orb.classList.remove("thinking");
