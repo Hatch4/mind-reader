@@ -267,9 +267,9 @@ Rules:
             systemInstruction: { parts: [{ text: GAME_PROMPT }] },
             contents: roundHistory,
             generationConfig: {
-              maxOutputTokens: 250,
-              thinkingConfig: { thinkingBudget: 0 }
-            }
+  maxOutputTokens: 250,
+  thinkingConfig: { thinkingLevel: "minimal" }
+}
           })
         });
         const data = await res.json();
@@ -408,7 +408,7 @@ ${logs.map(l => `${l.role.toUpperCase()}: ${l.text}`).join("\n")}`;
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           contents: [{ parts: [{ text: prompt }] }],
-          generationConfig: { thinkingConfig: { thinkingBudget: 0 } }
+          generationConfig: { thinkingConfig: { thinkingLevel: "minimal" } }
         })
       });
       const data = await res.json();
