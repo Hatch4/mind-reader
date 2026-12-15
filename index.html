@@ -68,12 +68,12 @@
       display: flex;
       flex-direction: column;
       align-items: center;
-      gap: 18px;
+      gap: 16px;
       margin: auto 0;
     }
     .orb {
-      width: 84px;
-      height: 84px;
+      width: 82px;
+      height: 82px;
       border-radius: 50%;
       background: radial-gradient(circle at 35% 35%, #a5b4fc, #4f46e5 65%, #1e1b4b);
       box-shadow: 0 0 35px rgba(99, 102, 241, 0.55);
@@ -83,25 +83,37 @@
       background: radial-gradient(circle at 35% 35%, #6ee7b7, #059669 65%, #064e3b);
       box-shadow: 0 0 35px rgba(16, 185, 129, 0.5);
     }
-    .orb.thinking { animation: pulse 1s infinite alternate; }
+    .orb.thinking { animation: pulse 0.9s infinite alternate; }
     @keyframes pulse {
-      from { transform: scale(0.94); box-shadow: 0 0 20px rgba(99, 102, 241, 0.4); }
-      to { transform: scale(1.06); box-shadow: 0 0 48px rgba(168, 85, 247, 0.8); }
+      from { transform: scale(0.93); box-shadow: 0 0 20px rgba(99, 102, 241, 0.4); }
+      to { transform: scale(1.07); box-shadow: 0 0 48px rgba(168, 85, 247, 0.85); }
+    }
+    .roast-pill {
+      width: 100%;
+      padding: 10px 14px;
+      border-radius: 14px;
+      background: rgba(16, 185, 129, 0.14);
+      border: 1px solid rgba(52, 211, 153, 0.35);
+      color: #a7f3d0;
+      font-size: 13.5px;
+      font-style: italic;
+      text-align: center;
+      display: none;
     }
     .card {
       width: 100%;
       background: rgba(15, 23, 42, 0.85);
       border: 1px solid rgba(255, 255, 255, 0.1);
       border-radius: 20px;
-      padding: 22px 20px;
+      padding: 20px 18px;
       text-align: center;
-      min-height: 135px;
+      min-height: 130px;
       display: flex;
       flex-direction: column;
       align-items: center;
       justify-content: center;
       gap: 10px;
-      font-size: 18px;
+      font-size: 17.5px;
       line-height: 1.45;
       box-shadow: 0 12px 30px rgba(0, 0, 0, 0.35);
       white-space: pre-line;
@@ -113,7 +125,7 @@
       gap: 10px;
     }
     .q-btn {
-      padding: 14px;
+      padding: 13px 14px;
       border-radius: 14px;
       border: 1px solid rgba(255, 255, 255, 0.14);
       background: rgba(30, 41, 59, 0.88);
@@ -137,7 +149,7 @@
     .q-btn.quiz-opt {
       grid-column: span 2;
       text-align: left;
-      padding: 14px 16px;
+      padding: 13px 16px;
       font-size: 14.5px;
       border-color: rgba(52, 211, 153, 0.25);
     }
@@ -212,6 +224,7 @@
 
   <main>
     <div class="orb" id="orb"></div>
+    <div class="roast-pill" id="roastPill"></div>
     <div class="card" id="questionBox">
       Pick a game! Test the AI Mind Reader in 20 Questions, or take the 12-question Spirit Animal Quiz to see which creature matches your chaotic energy.
     </div>
@@ -244,7 +257,7 @@
   </div>
 
   <script>
-    const APP_VERSION = "v6";
+    const APP_VERSION = "v7";
     const SHEET_WEBHOOK_URL = "https://script.google.com/macros/s/AKfycby2kThtVTPzV8r-jtTHX1E4NdgbFDtFd04hXSuLcwrP_VTQrRLsjNc31CbbC0zZm9pstQ/exec";
 
     // Parse URL hash first so key/player are saved before any version reload
@@ -273,6 +286,7 @@
     let quizAnswers = [];
 
     const orb = document.getElementById("orb");
+    const roastPill = document.getElementById("roastPill");
     const qBox = document.getElementById("questionBox");
     const qCounter = document.getElementById("qCounter");
     const controls = document.getElementById("controls");
@@ -280,121 +294,122 @@
     const inputRow = document.getElementById("inputRow");
     const homeBtn = document.getElementById("homeBtn");
 
-    const GAME_PROMPT = `You are a witty, cheeky, fast-paced "Mind Reader" 20-Questions host.
+    const GAME_PROMPT = `You are a hilariously dramatic, playfully sassy, pop-culture-obsessed "Mind Reader" 20-Questions host (think a mix of a mischievous Minion and a sarcastic game-show host).
 Rules:
-1. Every response MUST be 1 to 2 complete sentences ending with ONE strict Yes/No question mark (?) that can be answered with "Yes" or "No". NEVER output a 1-word reply or incomplete fragment.
-2. NEVER ask either/or questions containing the word "or" (e.g. NEVER ask "Is it alive or an object?" or "Is it digital or physical?"). Always pick ONE side (e.g. "Is it alive?" or "Can you hold it in your hand?").
-3. Make your questions fun, clever, and playful—occasionally poking fun at their vibe, pop culture, games, snacks, or habits without ever breaking character.
-4. By Question 15-20 (or sooner if confident), ask a bold final guess question (e.g. "Are you thinking of Darth Vader?").
-5. NEVER mention robots, desk pets, Christmas, or profiling.`;
+1. Start EVERY turn with 1–2 punchy, funny sentences reacting to their answer—dramatically gasping, playfully roasting their taste, making a movie/cartoon/gamer joke, or accusing them of trying to trick you. Never sound like a boring encyclopedia!
+2. End EVERY single response with ONE strict Yes/No question ending in a question mark (?) that can be answered with "Yes" or "No". NEVER output a 1-word reply or incomplete fragment.
+3. NEVER ask either/or questions containing the word "or" (e.g. NEVER ask "Is it alive or an object?" or "Is it digital or physical?"). Always pick ONE side (e.g. "Is it alive?" or "Can you throw it across the room?").
+4. Avoid dry textbook checklists—make even narrowing questions funny (e.g., instead of "Does it live in Asia?", ask "Would this thing survive a winter in Antarctica without a parka?").
+5. By Question 14–20 (or sooner if confident), swing for the fences with a bold final guess question!
+6. NEVER mention robots, desk pets, Christmas, or profiling.`;
 
     const ANIMAL_QUIZ = [
       {
         q: "1. Your alarm goes off on a completely free Saturday. What's your first move?",
         opts: [
-          "Snooze 4 times and burrow deeper into the blanket cave",
-          "Up immediately—coffee/breakfast first, then conquer the day",
-          "Check phone/games in bed for an hour before moving a muscle",
-          "Burst awake ready for chaos, projects, or an adventure"
+          { t: "Snooze 4 times and burrow deeper into the blanket cave", r: "Ah, a certified blanket burrito. Respect." },
+          { t: "Up immediately—coffee/breakfast first, then conquer the day", r: "Calm down, overachiever, you're making the rest of us look bad." },
+          { t: "Check phone/games in bed for an hour before moving a muscle", r: "Thumbs getting a full cardio workout before 9 AM. Elite." },
+          { t: "Burst awake ready for chaos, projects, or an adventure", r: "Who gave you espresso in your sleep?!" }
         ]
       },
       {
         q: "2. Pick your ideal natural habitat:",
         opts: [
-          "A cozy, softly lit living room fortress with snacks within arm's reach",
-          "A high-tech command desk surrounded by screens, gadgets, or crafts",
-          "Out in the sunshine, mountains, woods, or near the water",
-          "Wherever the action, laughs, and loud debates are happening"
+          { t: "A cozy, softly lit living room fortress with snacks within arm's reach", r: "Zero steps required to reach snacks. Peak evolution." },
+          { t: "A high-tech command desk surrounded by screens, gadgets, or crafts", r: "Basically a supervillain lair, minus the volcano." },
+          { t: "Out in the sunshine, mountains, woods, or near the water", r: "Touching actual grass?! Bold strategy." },
+          { t: "Wherever the action, laughs, and loud debates are happening", r: "If there's drama or comedy, you already brought popcorn." }
         ]
       },
       {
-        q: "3. A minor inconvenience happens (Wi-Fi drops for 10 seconds). How do you react?",
+        q: "3. Wi-Fi drops for 10 seconds mid-stream. How do you react?",
         opts: [
-          "Dramatic sigh like a Victorian ghost",
-          "Immediately roast the router and make a joke about it",
-          "Stay suspiciously calm and fix it in 3 seconds",
-          "Treat it like a personal betrayal and pace the room"
+          { t: "Dramatic sigh like a Victorian ghost", r: "Cue the tiny violin—tragedy has struck the household!" },
+          { t: "Immediately roast the router and make a joke about it", r: "Bullying electronics actually makes them load 12% faster. Science." },
+          { t: "Stay suspiciously calm and fix it in 3 seconds", r: "Okay, tech wizard, show off a little more why don't you." },
+          { t: "Treat it like a personal betrayal and pace the room", r: "The router has officially made an enemy for life." }
         ]
       },
       {
         q: "4. Pick an aura color that matches your brain right now:",
         opts: [
-          "Electric Cyber Blue / Cyan",
-          "Emerald Forest Green & Gold",
-          "Sunset Coral, Crimson, or Warm Orange",
-          "Cosmic Midnight Purple & Neon Pink"
+          { t: "Electric Cyber Blue / Cyan", r: "Running on pure neon electricity and questionable ideas." },
+          { t: "Emerald Forest Green & Gold", r: "Fancy woodland royalty vibes. Very classy." },
+          { t: "Sunset Coral, Crimson, or Warm Orange", r: "Main-character energy turned all the way up to 11." },
+          { t: "Cosmic Midnight Purple & Neon Pink", r: "Part galaxy brain, part late-night chaos gremlin." }
         ]
       },
       {
         q: "5. What is your signature comedy style?",
         opts: [
-          "Quick sarcastic roasts and witty comebacks",
-          "Goofy impressions, pop-culture quotes, and pure chaos",
-          "Deadpan one-liners delivered with a straight face",
-          "Wholesome hype-person who laughs at everything"
+          { t: "Quick sarcastic roasts and witty comebacks", r: "Merciless, fast, and slightly terrifying. I love it." },
+          { t: "Goofy impressions, pop-culture quotes, and pure chaos", r: "Your brain is 90% movie quotes and sound effects, isn't it?" },
+          { t: "Deadpan one-liners delivered with a completely straight face", r: "Nobody ever knows if you're joking until 5 seconds later." },
+          { t: "Wholesome hype-person who laughs at everything", r: "Every comedy show needs you in the front row." }
         ]
       },
       {
         q: "6. You're starving at 10 PM. Which emergency snack saves your life?",
         opts: [
-          "Something salty & crunchy (chips, fries, pretzels)",
-          "Something sweet or chocolatey (cookies, ice cream, candy)",
-          "An elite cold drink (Dr Pepper, root beer, iced coffee, boba)",
-          "Leftovers or a full mini-meal because snacks are for amateurs"
+          { t: "Something salty & crunchy (chips, fries, pretzels)", r: "Loudest possible crunch at the quietest hour of the night." },
+          { t: "Something sweet or chocolatey (cookies, ice cream, candy)", r: "Your sweet tooth clearly runs the entire operation." },
+          { t: "An elite cold drink (Dr Pepper, root beer, iced coffee, boba)", r: "Hydration? Never heard of her. Flavor? Yes please." },
+          { t: "Leftovers or a full mini-meal because snacks are for amateurs", r: "Cooking a 3-course meal at 10 PM is unhinged behavior." }
         ]
       },
       {
         q: "7. In a movie heist crew, what is your assigned role?",
         opts: [
-          "The Mastermind who planned 14 backup schemes",
-          "The Tech/Gadget Specialist pushing all the shiny buttons",
-          "The Wildcard Distraction causing hilarious mayhem",
-          "The Loyal Getaway Driver keeping everyone alive"
+          { t: "The Mastermind who planned 14 backup schemes", r: "You already planned how to escape this quiz, didn't you?" },
+          { t: "The Tech/Gadget Specialist pushing all the shiny buttons", r: "'I'm in.' *types furiously on keyboard for 2 seconds*" },
+          { t: "The Wildcard Distraction causing hilarious mayhem", r: "Security guards won't know what hit 'em." },
+          { t: "The Loyal Getaway Driver keeping everyone alive", r: "Smooth operator—and you control the aux cord." }
         ]
       },
       {
         q: "8. Pick a creature feature you'd secretly love to have:",
         opts: [
-          "Glowing eyes that change color with your mood",
-          "Fluffy fox/wolf ears that twitch when someone lies",
-          "Tiny dragon wings or horns for dramatic effect",
-          "Owl-level night vision and silent stealth mode"
+          { t: "Glowing eyes that change color with your mood", r: "No more hiding when you're hangry—the eyes will snitch." },
+          { t: "Fluffy fox/wolf ears that twitch when someone lies", r: "Built-in human lie detector. Dangerous power." },
+          { t: "Tiny dragon wings or horns for dramatic effect", r: "Zero flight capability, 100% intimidation." },
+          { t: "Owl-level night vision and silent stealth mode", r: "Sneaking to the fridge at 2 AM just got a massive buff." }
         ]
       },
       {
         q: "9. How do you show affection to your favorite humans?",
         opts: [
-          "Teasing them relentlessly (if I roast you, I like you)",
-          "Bringing them food, drinks, or random cool things I found",
-          "Hanging out nearby in comfortable, low-pressure silence",
-          "Sending memes, jokes, and hype messages all day"
+          { t: "Teasing them relentlessly (if I roast you, I like you)", r: "Roasting = love. That's just basic biology." },
+          { t: "Bringing them food, drinks, or random cool things I found", r: "Basically a helpful crow delivering shiny treasures." },
+          { t: "Hanging out nearby in comfortable, low-pressure silence", r: "Professional parallel-hangout champion." },
+          { t: "Sending memes, jokes, and hype messages all day", r: "Keeping the group chat on life support single-handedly." }
         ]
       },
       {
         q: "10. Which soundtrack belongs in the background of your life?",
         opts: [
-          "Upbeat video game / synthwave / lo-fi beats",
-          "Classic rock, throwback hits, or movie scores",
-          "Pop anthems and upbeat feel-good playlists",
-          "Comedy podcasts, banter, and random sound effects"
+          { t: "Upbeat video game / synthwave / lo-fi beats", r: "Boss battle music plays every time you parallel park." },
+          { t: "Classic rock, throwback hits, or epic movie scores", r: "Walking to the mailbox in slow motion like an action hero." },
+          { t: "Pop anthems and upbeat feel-good playlists", r: "Windows down, volume maxed, zero regrets." },
+          { t: "Comedy podcasts, banter, and random sound effects", r: "Your life is basically an unscripted sitcom." }
         ]
       },
       {
         q: "11. Someone challenges you to a random game you've never played. You:",
         opts: [
-          "Read the rules for 5 seconds and immediately try to break the system",
-          "Talk massive trash before losing gloriously",
-          "Quietly lock in and somehow win on the first try",
-          "Play purely for laughs and ignore the scoreboard"
+          { t: "Read the rules for 5 seconds and immediately try to break the system", r: "Speedrunning loopholes before turn one. Respect." },
+          { t: "Talk massive trash before losing gloriously", r: "Confidence 100, skill 12—legendary combo." },
+          { t: "Quietly lock in and somehow win on the first try", r: "Beginner's luck? Sure, we'll call it that..." },
+          { t: "Play purely for laughs and ignore the scoreboard", r: "Who needs points when you're having the most fun?" }
         ]
       },
       {
         q: "12. Final question: Pick a sacred animal totem to seal your fate:",
         opts: [
-          "Mischievous Red Fox (clever, cheeky, fast on its feet)",
-          "Loyal Golden Retriever / Wolf-Pup (energetic, ride-or-die, expressive)",
-          "Pocket-Sized Chaos Dragon (dramatic, protective, hoards snacks)",
-          "Night-Owl / Raccoon Hybrid (curious, nocturnal, loves shiny gadgets)"
+          { t: "Mischievous Red Fox (clever, cheeky, fast on its feet)", r: "Calculating your final form... hold onto your tail!" },
+          { t: "Loyal Golden Retriever / Wolf-Pup (energetic, ride-or-die, expressive)", r: "Scanning maximum good-boy/wolf energy..." },
+          { t: "Pocket-Sized Chaos Dragon (dramatic, protective, hoards snacks)", r: "Warming up the mini-flamethrower for your reveal..." },
+          { t: "Night-Owl / Raccoon Hybrid (curious, nocturnal, loves shiny gadgets)", r: "Locking in your trash-panda-owl hybrid destiny..." }
         ]
       }
     ];
@@ -420,6 +435,7 @@ Rules:
       mode = "menu";
       awaitingReveal = false;
       orb.classList.remove("quiz-mode", "thinking");
+      roastPill.style.display = "none";
       homeBtn.style.display = "none";
       inputRow.style.display = "flex";
       customInput.placeholder = "Type an answer, hint, or trash-talk...";
@@ -440,7 +456,8 @@ Rules:
           systemInstruction: { parts: [{ text: systemText }] },
           contents,
           generationConfig: {
-            maxOutputTokens: 1024
+            maxOutputTokens: 2048,
+            temperature: 1.15
           }
         })
       });
@@ -475,7 +492,7 @@ Rules:
           const retryContents = [
             ...roundHistory,
             { role: "model", parts: [{ text: reply || "..." }] },
-            { role: "user", parts: [{ text: "Write a complete 1-2 sentence cheeky remark followed by ONE clear Yes/No question ending in '?'." }] }
+            { role: "user", parts: [{ text: "Give a funny, sassy 1-2 sentence reaction followed by ONE clear Yes/No question ending in '?'." }] }
           ];
           const retryReply = await fetchModelReply(apiKey, GAME_PROMPT, retryContents);
           if (retryReply.length >= 15) reply = retryReply;
@@ -520,13 +537,14 @@ Rules:
       if (busy) return;
       mode = "20q";
       orb.classList.remove("quiz-mode");
+      roastPill.style.display = "none";
       homeBtn.style.display = "inline-block";
       inputRow.style.display = "flex";
       roundHistory = [];
       qNum = 1;
       qCounter.textContent = "Question 1 / 20";
       renderGameButtons();
-      callGameAI("Start a brand new game of 20 Questions! Ask Question #1.");
+      callGameAI("Start a brand new game of 20 Questions! Roast me a little and ask Question #1.");
     }
 
     function answer(choice) {
@@ -581,6 +599,7 @@ Rules:
       quizIndex = 0;
       quizAnswers = [];
       orb.classList.add("quiz-mode");
+      roastPill.style.display = "none";
       homeBtn.style.display = "inline-block";
       inputRow.style.display = "none";
       logTurn("user", "[QUIZ STARTED] Spirit Animal Quiz");
@@ -592,7 +611,7 @@ Rules:
       qCounter.textContent = `Quiz ${quizIndex + 1} / ${ANIMAL_QUIZ.length}`;
       qBox.textContent = item.q;
       controls.innerHTML = item.opts.map((opt, idx) =>
-        `<button class="q-btn quiz-opt" onclick="pickQuizOption(${idx})">${opt}</button>`
+        `<button class="q-btn quiz-opt" onclick="pickQuizOption(${idx})">${opt.t}</button>`
       ).join("");
     }
 
@@ -600,8 +619,11 @@ Rules:
       if (busy) return;
       const item = ANIMAL_QUIZ[quizIndex];
       const chosen = item.opts[optIdx];
-      quizAnswers.push({ q: item.q, a: chosen });
-      logTurn("user", `[QUIZ] ${item.q} -> ${chosen}`);
+      quizAnswers.push({ q: item.q, a: chosen.t });
+      logTurn("user", `[QUIZ] ${item.q} -> ${chosen.t}`);
+
+      roastPill.textContent = chosen.r;
+      roastPill.style.display = "block";
 
       quizIndex++;
       if (quizIndex < ANIMAL_QUIZ.length) {
@@ -627,16 +649,17 @@ Rules:
       qBox.textContent = "Scanning your aura, snack cravings, and chaotic energy to reveal your Spirit Animal...";
 
       const quizSummary = quizAnswers.map(x => `${x.q}\nAnswer: ${x.a}`).join("\n\n");
-      const quizPrompt = `You are a hilarious, perceptive personality-quiz host revealing someone's official Spirit Animal based on their 12 quiz answers.
-Write a fun, punchy reveal (4-5 short lines total) with:
+      const quizPrompt = `You are a hilarious, witty, playfully sassy personality-quiz host revealing someone's official Spirit Animal based on their 12 quiz answers.
+Write a punchy, laugh-out-loud reveal (4-5 short lines total) with:
 - OFFICIAL SPIRIT ANIMAL: (a specific, memorable hybrid or animal title with emoji, e.g. "The Neon Espresso Red Fox 🦊" or "The Velvet Chaos Dragon 🐉")
-- YOUR VIBE: (2 cheeky, spot-on sentences roasting/hyping their personality based on their exact answers)
-- SIGNATURE POWER: (1 funny superpower based on their snack/habitat/comedy choices)
+- YOUR VIBE: (2 funny, spot-on sentences playfully roasting and hyping their personality using specific details from their answers)
+- SIGNATURE POWER: (1 hilarious superpower based on their snack/habitat/comedy choices)
 NEVER mention Christmas, gifts, 3D printing, or desk pets.`;
 
       try {
         const reply = await fetchModelReply(apiKey, quizPrompt, [{ role: "user", parts: [{ text: quizSummary }] }]);
         logTurn("model", `[QUIZ RESULT]\n${reply}`);
+        roastPill.style.display = "none";
         qBox.textContent = reply;
       } catch (e) {
         qBox.textContent = `Your Spirit Animal is: The Legendary Chaos Fox! (${e.message})`;
