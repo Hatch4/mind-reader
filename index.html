@@ -268,7 +268,6 @@ Rules:
             contents: roundHistory,
             generationConfig: {
   maxOutputTokens: 250,
-  thinkingConfig: { thinkingLevel: "minimal" }
 }
           })
         });
@@ -408,8 +407,6 @@ ${logs.map(l => `${l.role.toUpperCase()}: ${l.text}`).join("\n")}`;
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           contents: [{ parts: [{ text: prompt }] }],
-          generationConfig: { thinkingConfig: { thinkingLevel: "minimal" } }
-        })
       });
       const data = await res.json();
       out.value = data.candidates?.[0]?.content?.parts?.[0]?.text || "Error generating report.";
