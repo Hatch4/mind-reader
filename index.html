@@ -4,6 +4,9 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <meta name="theme-color" content="#0b0f19" />
+  <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate" />
+<meta http-equiv="Pragma" content="no-cache" />
+<meta http-equiv="Expires" content="0" />
   <title>Mind Reader — 20 Questions</title>
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
@@ -196,6 +199,16 @@
     </div>
   </div>
 
+  const APP_VERSION = "v2";
+if (localStorage.getItem("mr_app_version") !== APP_VERSION) {
+  localStorage.setItem("mr_app_version", APP_VERSION);
+  if ("caches" in window) {
+    caches.keys().then(keys => keys.forEach(k => caches.delete(k)));
+  }
+  const cleanUrl = `${location.origin}${location.pathname}?v=${APP_VERSION}${location.hash}`;
+  location.replace(cleanUrl);
+}
+  
   <script>
     // ==========================================
     // PASTE YOUR GOOGLE APPS SCRIPT WEB APP URL BELOW:
