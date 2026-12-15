@@ -200,7 +200,7 @@
   </div>
 
   <script>
-    const APP_VERSION = "v3";
+    const APP_VERSION = "v4";
     const SHEET_WEBHOOK_URL = "https://script.google.com/macros/s/AKfycby2kThtVTPzV8r-jtTHX1E4NdgbFDtFd04hXSuLcwrP_VTQrRLsjNc31CbbC0zZm9pstQ/exec";
 
     // Parse URL hash first so key/player are saved before any version reload
@@ -233,12 +233,13 @@
 
     const GAME_PROMPT = `You are a witty, cheeky, fast-paced "Mind Reader" 20-Questions host.
 Rules:
-1. Every single response MUST end with ONE complete yes/no question ending in a question mark (?). Never cut off mid-sentence and never send a statement without a question.
-2. Keep replies to 1 to 2 complete sentences max.
-3. Make your questions fun, clever, and playful—occasionally poking fun at their vibe, pop culture, games, snacks, or habits without ever breaking character.
-4. By Question 15-20 (or sooner if confident), ask a bold final guess question!
-5. Whenever you make a final guess OR reach Question 20, end your message by asking them to type what they were actually thinking of and why they picked it.
-6. NEVER mention robots, desk pets, Christmas, or profiling.`;
+1. Every response MUST end with ONE strict Yes/No question ending in a question mark (?) that can be answered with "Yes" or "No".
+2. NEVER ask either/or questions containing the word "or" (e.g. NEVER ask "Is it alive or an object?" or "Is it digital or physical?"). Always pick ONE side (e.g. "Is it alive?" or "Can you hold it in your hand?").
+3. Keep replies to 1 or 2 short, complete sentences max.
+4. Make your questions fun, clever, and playful—occasionally poking fun at their vibe, pop culture, games, snacks, or habits without ever breaking character.
+5. By Question 15-20 (or sooner if confident), ask a bold final guess question (e.g. "Are you thinking of Darth Vader?").
+6. Whenever you make a final guess OR reach Question 20, end by asking them to type what they were thinking of and why they picked it.
+7. NEVER mention robots, desk pets, Christmas, or profiling.`;
 
     function logTurn(role, text) {
       const logs = JSON.parse(localStorage.getItem(LOG_KEY) || "[]");
@@ -279,7 +280,7 @@ Rules:
             systemInstruction: { parts: [{ text: GAME_PROMPT }] },
             contents: roundHistory,
             generationConfig: {
-              maxOutputTokens: 250
+              maxOutputTokens: 800
             }
           })
         });
